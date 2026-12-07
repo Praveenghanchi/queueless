@@ -1,0 +1,7 @@
+# Optional Caddy TLS reverse proxy for custom pilot domain
+# Replace pilot.queueless.example with your actual DNS domain pointing to the server.
+
+pilot.queueless.example {
+  encode zstd gzip
+  reverse_proxy localhost:8080
+}

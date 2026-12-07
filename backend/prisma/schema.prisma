@@ -1,0 +1,381 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BusinessRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum QueueSessionStatus {
+  OPEN
+  PAUSED
+  CLOSED
+}
+
+enum TokenStatus {
+  WAITING
+  CALLED
+  SERVING
+  COMPLETED
+  SKIPPED
+  CANCELLED
+  EXPIRED
+  NO_SHOW
+}
+
+enum NotificationChannel {
+  WEB_PUSH
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+model User {
+  id              String   @id @default(uuid()) @db.Uuid
+  name            String   @db.VarChar(120)
+  email           String   @unique @db.VarChar(255)
+  phone           String?  @db.VarChar(30)
+  passwordHash    String   @map("password_hash")
+  isPlatformAdmin Boolean  @default(false) @map("is_platform_admin")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions          UserSession[]
+  businessMembers   BusinessMember[]
+  tokenStatusEvents TokenEvent[]     @relation("TokenEventChangedBy")
+  auditLogs         AuditLog[]       @relation("AuditLogActor")
+
+  @@index([createdAt])
+  @@map("users")
+}
+
+model UserSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  ipAddress String?   @map("ip_address") @db.VarChar(64)
+  userAgent String?   @map("user_agent") @db.VarChar(512)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model Business {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(160)
+  slug      String   @unique @db.VarChar(100)
+  category  String   @db.VarChar(80)
+  address   String?  @db.VarChar(255)
+  timezone  String   @default("UTC") @db.VarChar(64)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  members                 BusinessMember[]
+  branches                BusinessBranch[]
+  services                Service[]
+  queues                  Queue[]
+  queueSessions           QueueSession[]
+  tokens                  Token[]
+  tokenEvents             TokenEvent[]
+  staffAssignments        StaffAssignment[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference?
+  settings                BusinessSetting?
+  auditLogs               AuditLog[]
+  subscription            Subscription?
+
+  @@index([isActive])
+  @@map("businesses")
+}
+
+model BusinessMember {
+  id         String       @id @default(uuid()) @db.Uuid
+  businessId String       @map("business_id") @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  role       BusinessRole @default(STAFF)
+  isActive   Boolean      @default(true) @map("is_active")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business         Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffAssignments StaffAssignment[]
+  assignedTokens   Token[]           @relation("TokenAssignedStaff")
+
+  @@unique([businessId, userId])
+  @@index([businessId, role, isActive])
+  @@index([userId])
+  @@map("business_members")
+}
+
+model BusinessBranch {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  name       String   @db.VarChar(160)
+  slug       String   @db.VarChar(100)
+  address    String?  @db.VarChar(255)
+  phone      String?  @db.VarChar(30)
+  timezone   String   @default("UTC") @db.VarChar(64)
+  isDefault  Boolean  @default(false) @map("is_default")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  services Service[]
+  queues   Queue[]
+
+  @@unique([businessId, slug])
+  @@index([businessId, isActive])
+  @@map("business_branches")
+}
+
+model Service {
+  id                String   @id @default(uuid()) @db.Uuid
+  businessId        String   @map("business_id") @db.Uuid
+  branchId          String?  @map("branch_id") @db.Uuid
+  name              String   @db.VarChar(120)
+  description       String?  @db.VarChar(500)
+  tokenPrefix       String   @map("token_prefix") @db.VarChar(10)
+  estimatedDuration Int      @default(10) @map("estimated_duration")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   BusinessBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  queues   Queue[]
+
+  @@unique([businessId, name])
+  @@index([businessId, isActive])
+  @@index([branchId])
+  @@map("services")
+}
+
+model Queue {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  serviceId   String   @map("service_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  name        String   @db.VarChar(120)
+  maxCapacity Int?     @map("max_capacity")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business         Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  service          Service           @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  branch           BusinessBranch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  sessions         QueueSession[]
+  staffAssignments StaffAssignment[]
+
+  @@unique([businessId, name])
+  @@index([businessId, serviceId, isActive])
+  @@map("queues")
+}
+
+model QueueSession {
+  id           String             @id @default(uuid()) @db.Uuid
+  businessId   String             @map("business_id") @db.Uuid
+  queueId      String             @map("queue_id") @db.Uuid
+  sessionDate  DateTime           @map("session_date") @db.Date
+  status       QueueSessionStatus @default(OPEN)
+  lastSequence Int                @default(0) @map("last_sequence")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  closedAt     DateTime?          @map("closed_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  queue    Queue    @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  tokens   Token[]
+
+  @@unique([queueId, sessionDate])
+  @@index([businessId, sessionDate, status])
+  @@index([queueId, status])
+  @@map("queue_sessions")
+}
+
+model Token {
+  id              String      @id @default(uuid()) @db.Uuid
+  businessId      String      @map("business_id") @db.Uuid
+  sessionId       String      @map("session_id") @db.Uuid
+  sequenceNumber  Int         @map("sequence_number")
+  tokenCode       String      @map("token_code") @db.VarChar(24)
+  trackingToken   String      @unique @map("tracking_token") @db.VarChar(64)
+  customerName    String      @map("customer_name") @db.VarChar(120)
+  customerPhone   String?     @map("customer_phone") @db.VarChar(30)
+  status          TokenStatus @default(WAITING)
+  isManual        Boolean     @default(false) @map("is_manual")
+  assignedStaffId String?     @map("assigned_staff_id") @db.Uuid
+  notes           String?     @db.VarChar(500)
+  joinedAt        DateTime    @default(now()) @map("joined_at") @db.Timestamptz(6)
+  calledAt        DateTime?   @map("called_at") @db.Timestamptz(6)
+  serviceStartedAt DateTime?  @map("service_started_at") @db.Timestamptz(6)
+  completedAt     DateTime?   @map("completed_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business      Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  session       QueueSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  assignedStaff BusinessMember? @relation("TokenAssignedStaff", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  events        TokenEvent[]
+  notifications Notification[]
+
+  @@unique([sessionId, sequenceNumber])
+  @@unique([sessionId, tokenCode])
+  @@index([businessId, sessionId, status])
+  @@index([sessionId, status, sequenceNumber])
+  @@index([sessionId, customerPhone, status])
+  @@map("tokens")
+}
+
+model TokenEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  businessId     String       @map("business_id") @db.Uuid
+  tokenId        String       @map("token_id") @db.Uuid
+  previousStatus TokenStatus? @map("previous_status")
+  newStatus      TokenStatus  @map("new_status")
+  changedBy      String?      @map("changed_by") @db.Uuid
+  metadata       Json?
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business      Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  token         Token    @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  changedByUser User?    @relation("TokenEventChangedBy", fields: [changedBy], references: [id], onDelete: SetNull)
+
+  @@index([businessId, tokenId, createdAt])
+  @@map("token_events")
+}
+
+model StaffAssignment {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @map("business_id") @db.Uuid
+  businessMemberId String   @map("business_member_id") @db.Uuid
+  queueId          String   @map("queue_id") @db.Uuid
+  counterLabel     String?  @map("counter_label") @db.VarChar(60)
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business       Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessMember BusinessMember @relation(fields: [businessMemberId], references: [id], onDelete: Cascade)
+  queue          Queue          @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@unique([businessMemberId, queueId])
+  @@index([businessId, queueId, isActive])
+  @@map("staff_assignments")
+}
+
+model Notification {
+  id         String              @id @default(uuid()) @db.Uuid
+  businessId String              @map("business_id") @db.Uuid
+  tokenId    String?             @map("token_id") @db.Uuid
+  channel    NotificationChannel
+  recipient  String              @db.VarChar(255)
+  message    String
+  status     NotificationStatus  @default(PENDING)
+  sentAt     DateTime?           @map("sent_at") @db.Timestamptz(6)
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  token    Token?   @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status, createdAt])
+  @@index([tokenId])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @unique @map("business_id") @db.Uuid
+  notifyOnJoin   Boolean  @default(true) @map("notify_on_join")
+  notifyWhenNext Boolean  @default(true) @map("notify_when_next")
+  notifyOnCall   Boolean  @default(true) @map("notify_on_call")
+  channels       Json     @default("[\"WEB_PUSH\"]")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model BusinessSetting {
+  id                       String   @id @default(uuid()) @db.Uuid
+  businessId               String   @unique @map("business_id") @db.Uuid
+  allowWalkIns             Boolean  @default(true) @map("allow_walk_ins")
+  allowPublicJoin          Boolean  @default(true) @map("allow_public_join")
+  requirePhone             Boolean  @default(false) @map("require_phone")
+  maxActiveTokensPerDevice Int      @default(2) @map("max_active_tokens_per_device")
+  autoRolloverHour         Int      @default(0) @map("auto_rollover_hour")
+  tvChimeEnabled           Boolean  @default(true) @map("tv_chime_enabled")
+  displayTheme             String   @default("dark") @map("display_theme") @db.VarChar(32)
+  createdAt                DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("business_settings")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String?  @map("business_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String   @db.VarChar(120)
+  entityType  String   @map("entity_type") @db.VarChar(80)
+  entityId    String?  @map("entity_id") @db.VarChar(120)
+  ipAddress   String?  @map("ip_address") @db.VarChar(64)
+  userAgent   String?  @map("user_agent") @db.VarChar(512)
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business  Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  actorUser User?     @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  businessId         String             @unique @map("business_id") @db.Uuid
+  plan               String             @default("FREE") @db.VarChar(40)
+  status             SubscriptionStatus @default(TRIALING)
+  trialEndsAt        DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  currentPeriodStart DateTime?          @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime?          @map("current_period_end") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
