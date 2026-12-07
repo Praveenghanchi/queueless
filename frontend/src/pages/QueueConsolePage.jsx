@@ -219,6 +219,7 @@ export default function QueueConsolePage() {
             {assignedQueueIds.size > 0 && (
               <button
                 type="button"
+                data-testid="toggle-assigned-queues-btn"
                 onClick={() => setOnlyAssigned((p) => !p)}
                 className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                   onlyAssigned
@@ -254,6 +255,7 @@ export default function QueueConsolePage() {
                   <button
                     key={q.id}
                     type="button"
+                    data-testid={`queue-tab-${q.id}`}
                     onClick={() => setSelectedQueueId(q.id)}
                     className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${
                       isSelected
@@ -345,6 +347,7 @@ export default function QueueConsolePage() {
                   {sessionStatus === 'OPEN' ? (
                     <button
                       type="button"
+                      data-testid="hold-queue-btn"
                       disabled={busyAction !== null}
                       onClick={() => handleSessionStatus('PAUSED')}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
@@ -355,6 +358,7 @@ export default function QueueConsolePage() {
                   ) : (
                     <button
                       type="button"
+                      data-testid="resume-queue-btn"
                       disabled={busyAction !== null}
                       onClick={() => handleSessionStatus('OPEN')}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
@@ -367,6 +371,7 @@ export default function QueueConsolePage() {
                   {sessionStatus !== 'CLOSED' && (
                     <button
                       type="button"
+                      data-testid="close-queue-btn"
                       disabled={busyAction !== null}
                       onClick={() => handleSessionStatus('CLOSED')}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -378,6 +383,7 @@ export default function QueueConsolePage() {
 
                   <button
                     type="button"
+                    data-testid="call-next-btn"
                     disabled={
                       busyAction !== null || sessionStatus !== 'OPEN' || !nextWaitingToken
                     }
@@ -440,6 +446,7 @@ export default function QueueConsolePage() {
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
+                            data-testid={`start-service-btn-${tok.tokenCode}`}
                             disabled={busyAction !== null}
                             onClick={() => handleTokenAction(tok.id, 'start', 'Serving')}
                             className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
@@ -449,6 +456,7 @@ export default function QueueConsolePage() {
                           </button>
                           <button
                             type="button"
+                            data-testid={`recall-btn-${tok.tokenCode}`}
                             disabled={busyAction !== null}
                             onClick={() => handleTokenAction(tok.id, 'recall', 'Recalled')}
                             className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50"
@@ -458,6 +466,7 @@ export default function QueueConsolePage() {
                           </button>
                           <button
                             type="button"
+                            data-testid={`skip-btn-${tok.tokenCode}`}
                             disabled={busyAction !== null}
                             onClick={() => handleTokenAction(tok.id, 'skip', 'Skipped')}
                             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -467,6 +476,7 @@ export default function QueueConsolePage() {
                           </button>
                           <button
                             type="button"
+                            data-testid={`no-show-btn-${tok.tokenCode}`}
                             disabled={busyAction !== null}
                             onClick={() => handleTokenAction(tok.id, 'no-show', 'No-Show')}
                             className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
@@ -521,6 +531,7 @@ export default function QueueConsolePage() {
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
+                            data-testid={`complete-service-btn-${tok.tokenCode}`}
                             disabled={busyAction !== null}
                             onClick={() => handleTokenAction(tok.id, 'complete', 'Completed')}
                             className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-700"
@@ -530,6 +541,7 @@ export default function QueueConsolePage() {
                           </button>
                           <button
                             type="button"
+                            data-testid={`requeue-btn-${tok.tokenCode}`}
                             disabled={busyAction !== null}
                             onClick={() =>
                               handleTokenAction(tok.id, 'requeue', 'Returned to Waiting')
@@ -552,11 +564,13 @@ export default function QueueConsolePage() {
               <h3 className="text-base font-bold text-slate-900">
                 Issue Manual Walk-In Token
               </h3>
-              <form onSubmit={handleWalkIn} className="mt-3 grid gap-3 sm:grid-cols-4">
+              <form data-testid="walkin-form" onSubmit={handleWalkIn} className="mt-3 grid gap-3 sm:grid-cols-4">
                 <input
                   id="walkin-name"
                   name="customerName"
+                  data-testid="walkin-name-input"
                   aria-label="Walk-in customer name"
+                  autoComplete="name"
                   type="text"
                   required
                   placeholder="Walk-in customer name"
@@ -569,7 +583,9 @@ export default function QueueConsolePage() {
                 <input
                   id="walkin-phone"
                   name="customerPhone"
+                  data-testid="walkin-phone-input"
                   aria-label="Walk-in phone number"
+                  autoComplete="tel"
                   type="tel"
                   placeholder="Phone (optional)"
                   value={walkIn.customerPhone}
@@ -582,6 +598,7 @@ export default function QueueConsolePage() {
                   id="walkin-notes"
                   name="notes"
                   aria-label="Walk-in notes"
+                  autoComplete="off"
                   type="text"
                   placeholder="Notes (optional)"
                   value={walkIn.notes}
@@ -590,6 +607,7 @@ export default function QueueConsolePage() {
                 />
                 <button
                   type="submit"
+                  data-testid="walkin-submit-btn"
                   disabled={busyAction !== null || sessionStatus !== 'OPEN'}
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
                 >

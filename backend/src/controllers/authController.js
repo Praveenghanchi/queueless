@@ -6,17 +6,8 @@ import {
   revokeAllUserSessions,
 } from '../services/authService.js';
 import { getRequestMeta } from '../utils/auditLog.js';
+import { buildCookieOptions } from '../utils/cookies.js';
 import { loginSchema, registerSchema } from '../validators/authValidators.js';
-
-function getCookieOptions(expiresAt) {
-  return {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production' || env.COOKIE_SECURE,
-    sameSite: 'lax',
-    path: '/',
-    ...(expiresAt ? { expires: expiresAt } : {}),
-  };
-}
 
 export async function register(req, res, next) {
   try {
@@ -29,7 +20,11 @@ export async function register(req, res, next) {
       userAgent,
     });
 
-    res.cookie(env.SESSION_COOKIE_NAME, rawSessionToken, getCookieOptions(expiresAt));
+    res.cookie(
+      env.SESSION_COOKIE_NAME,
+      rawSessionToken,
+      buildCookieOptions(req, { expiresAt }),
+    );
     return res.status(201).json(auth);
   } catch (error) {
     return next(error);
@@ -47,7 +42,11 @@ export async function login(req, res, next) {
       userAgent,
     });
 
-    res.cookie(env.SESSION_COOKIE_NAME, rawSessionToken, getCookieOptions(expiresAt));
+    res.cookie(
+      env.SESSION_COOKIE_NAME,
+      rawSessionToken,
+      buildCookieOptions(req, { expiresAt }),
+    );
     return res.status(200).json(auth);
   } catch (error) {
     return next(error);
@@ -60,7 +59,7 @@ export async function logout(req, res, next) {
     const { ipAddress, userAgent } = getRequestMeta(req);
 
     await logoutSession(rawToken, { ipAddress, userAgent });
-    res.clearCookie(env.SESSION_COOKIE_NAME, getCookieOptions());
+    res.clearCookie(env.SESSION_COOKIE_NAME, buildCookieOptions(req));
 
     return res.status(200).json({ ok: true });
   } catch (error) {
@@ -85,7 +84,7 @@ export async function logoutAll(req, res, next) {
       ipAddress,
       userAgent,
     });
-    res.clearCookie(env.SESSION_COOKIE_NAME, getCookieOptions());
+    res.clearCookie(env.SESSION_COOKIE_NAME, buildCookieOptions(req));
     return res.status(200).json({ ok: true });
   } catch (error) {
     return next(error);

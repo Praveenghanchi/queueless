@@ -20,8 +20,7 @@ const envSchema = z.object({
   DEVICE_COOKIE_NAME: z.string().default('ql_device'),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
-    .default('false')
-    .transform((val) => val === 'true'),
+    .optional(),
 
   // Notifications (SMS & WhatsApp)
   NOTIFICATION_PROVIDER: z.enum(['sandbox', 'twilio']).default('sandbox'),
@@ -45,4 +44,10 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+export const env = {
+  ...parsed.data,
+  COOKIE_SECURE:
+    parsed.data.COOKIE_SECURE !== undefined
+      ? parsed.data.COOKIE_SECURE === 'true'
+      : parsed.data.NODE_ENV === 'production',
+};

@@ -179,6 +179,7 @@ export default function DisplayPage() {
 
             <button
               type="button"
+              data-testid="chime-toggle-btn"
               onClick={toggleSound}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                 soundEnabled
@@ -203,7 +204,7 @@ export default function DisplayPage() {
 
       <main className="relative mx-auto grid w-full max-w-7xl flex-1 gap-6 p-6 sm:p-10 lg:grid-cols-12">
         {/* NOW SERVING */}
-        <section className="flex flex-col rounded-3xl border border-white/10 bg-slate-900/70 p-8 backdrop-blur lg:col-span-8">
+        <section data-testid="now-serving-section" className="flex flex-col rounded-3xl border border-white/10 bg-slate-900/70 p-8 backdrop-blur lg:col-span-8">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold uppercase tracking-[0.18em] text-emerald-400 sm:text-xl">
               Now Serving
@@ -257,7 +258,7 @@ export default function DisplayPage() {
         </section>
 
         {/* UP NEXT */}
-        <section className="flex flex-col rounded-3xl border border-white/10 bg-slate-900/70 p-8 backdrop-blur lg:col-span-4">
+        <section data-testid="up-next-section" className="flex flex-col rounded-3xl border border-white/10 bg-slate-900/70 p-8 backdrop-blur lg:col-span-4">
           <h2 className="text-lg font-extrabold uppercase tracking-[0.18em] text-sky-400 sm:text-xl">
             Up Next
           </h2>

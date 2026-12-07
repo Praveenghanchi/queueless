@@ -285,7 +285,7 @@ export default function PublicBusinessPage() {
                     This queue is currently <strong>{selectedQueue.sessionStatus}</strong>.
                   </div>
                 ) : (
-                  <form onSubmit={handleJoin} className="mt-5 space-y-4">
+                  <form data-testid="join-queue-form" onSubmit={handleJoin} className="mt-5 space-y-4">
                     {joinError && (
                       <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                         {joinError}
@@ -304,6 +304,8 @@ export default function PublicBusinessPage() {
                         <input
                           id="customerName"
                           name="customerName"
+                          data-testid="join-name-input"
+                          autoComplete="name"
                           type="text"
                           required
                           value={customerName}
@@ -331,6 +333,8 @@ export default function PublicBusinessPage() {
                         <input
                           id="customerPhone"
                           name="customerPhone"
+                          data-testid="join-phone-input"
+                          autoComplete="tel"
                           type="tel"
                           required={data.business.requirePhone}
                           value={customerPhone}
@@ -364,6 +368,7 @@ export default function PublicBusinessPage() {
 
                     <button
                       type="submit"
+                      data-testid="join-queue-submit"
                       disabled={joining}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-violet-600 px-5 py-3.5 text-sm font-bold text-white shadow-glow transition hover:opacity-95 disabled:opacity-60"
                     >

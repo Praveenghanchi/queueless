@@ -209,6 +209,7 @@ export default function StaffManagementPage() {
                 id="staff-name"
                 name="name"
                 aria-label="Staff full name"
+                autoComplete="name"
                 type="text"
                 required
                 placeholder="Full name"
@@ -220,6 +221,7 @@ export default function StaffManagementPage() {
                 id="staff-email"
                 name="email"
                 aria-label="Staff work email"
+                autoComplete="email"
                 type="email"
                 required
                 placeholder="Work email"
@@ -231,6 +233,7 @@ export default function StaffManagementPage() {
                 id="staff-phone"
                 name="phone"
                 aria-label="Staff phone"
+                autoComplete="tel"
                 type="tel"
                 placeholder="Phone (optional)"
                 value={form.phone}
@@ -241,6 +244,7 @@ export default function StaffManagementPage() {
                 id="staff-password"
                 name="password"
                 aria-label="Initial password"
+                autoComplete="new-password"
                 type="password"
                 required
                 placeholder="Initial password (8+ chars, letter & number)"

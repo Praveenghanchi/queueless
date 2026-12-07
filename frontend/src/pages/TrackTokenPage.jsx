@@ -17,7 +17,7 @@ import { extractErrorMessage } from '../utils/errors';
 const STATUS_META = {
   WAITING: {
     label: 'Waiting in Queue',
-    badge: 'bg-sky-500/15 text-sky-700 border-sky-200',
+    badge: 'bg-sky-100 text-sky-900 border-sky-200',
     banner: 'border-sky-200 bg-sky-50/80 text-sky-900',
     message: 'Relax anywhere nearby. We will alert you right here when it is your turn.',
     step: 1,
@@ -31,21 +31,21 @@ const STATUS_META = {
   },
   SERVING: {
     label: 'Currently Being Served',
-    badge: 'bg-indigo-500/15 text-indigo-800 border-indigo-200',
+    badge: 'bg-indigo-100 text-indigo-900 border-indigo-200',
     banner: 'border-indigo-200 bg-indigo-50 text-indigo-900',
     message: 'You are currently being served at the counter.',
     step: 3,
   },
   COMPLETED: {
     label: 'Service Completed',
-    badge: 'bg-emerald-500/15 text-emerald-800 border-emerald-200',
+    badge: 'bg-emerald-100 text-emerald-900 border-emerald-200',
     banner: 'border-emerald-200 bg-emerald-50 text-emerald-900',
     message: 'Your visit is complete. Thank you for using QueueLess!',
     step: 4,
   },
   CANCELLED: {
     label: 'Cancelled',
-    badge: 'bg-rose-500/15 text-rose-700 border-rose-200',
+    badge: 'bg-rose-100 text-rose-900 border-rose-200',
     banner: 'border-rose-200 bg-rose-50 text-rose-800',
     message: 'This digital token has been cancelled.',
     step: 0,
@@ -226,13 +226,14 @@ export default function TrackTokenPage() {
                   <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-slate-300">
                     Digital Queue Pass
                   </span>
-                  <p className="mt-1 font-mono text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
+                  <p data-testid="token-code" className="mt-1 font-mono text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
                     {token.tokenCode}
                   </p>
                 </div>
 
                 <div className="mt-4">
                   <span
+                    data-testid="token-status"
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold ${meta.badge}`}
                   >
                     {token.status === 'CALLED' && <BellRing className="h-3.5 w-3.5" />}
@@ -369,6 +370,7 @@ export default function TrackTokenPage() {
               {canCancel && !confirmCancel && (
                 <button
                   type="button"
+                  data-testid="cancel-token-btn"
                   onClick={() => setConfirmCancel(true)}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-100"
                 >
@@ -381,6 +383,7 @@ export default function TrackTokenPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    data-testid="confirm-cancel-btn"
                     disabled={cancelling}
                     onClick={handleCancel}
                     className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50"

@@ -13,6 +13,7 @@ import {
 } from '../services/notificationService.js';
 import { broadcastTokenLifecycleEvent } from '../sockets/queueEvents.js';
 import { getRequestMeta } from '../utils/auditLog.js';
+import { buildCookieOptions } from '../utils/cookies.js';
 import { generateRandomToken, hashSessionToken } from '../utils/crypto.js';
 import { publicJoinSchema } from '../validators/publicValidators.js';
 
@@ -35,13 +36,11 @@ function ensureDeviceCookie(req, res) {
   let rawDeviceId = req.cookies?.[env.DEVICE_COOKIE_NAME];
   if (!rawDeviceId || typeof rawDeviceId !== 'string' || rawDeviceId.length < 16) {
     rawDeviceId = generateRandomToken(16);
-    res.cookie(env.DEVICE_COOKIE_NAME, rawDeviceId, {
-      httpOnly: true,
-      secure: env.NODE_ENV === 'production' || env.COOKIE_SECURE,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
+    res.cookie(
+      env.DEVICE_COOKIE_NAME,
+      rawDeviceId,
+      buildCookieOptions(req, { maxAgeMs: 24 * 60 * 60 * 1000 }),
+    );
   }
   return hashSessionToken(rawDeviceId);
 }

@@ -87,6 +87,7 @@ export default function LoginPage() {
 
         <button
           type="submit"
+          data-testid="login-submit-btn"
           disabled={submitting}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-glow transition hover:opacity-95 disabled:opacity-60"
         >
